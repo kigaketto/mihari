@@ -1,0 +1,6 @@
+# 📌 除外設定
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec

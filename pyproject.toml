@@ -1,0 +1,19 @@
+# 📌 プロジェクト定義
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kigaketto-mihari"
+version = "0.1.0"
+description = "きがけっと みはり（Kigaketto Mihari）— Windows向け小道具集"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = []
+
+[project.gui-scripts]
+kigaketto-mihari = "kigaketto_mihari.gui:main"
+
+[tool.setuptools.packages.find]
+include = ["kigaketto_mihari*"]
