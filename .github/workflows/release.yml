@@ -48,7 +48,7 @@ jobs:
             echo "::error::タグ形式が不正です（vX.Y.Z形式のみ）"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
           fetch-tags: true
