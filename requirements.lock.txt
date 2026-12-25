@@ -1,0 +1,13 @@
+# 📌 依存ロック（2026-12-25解決）
+# 💡 直接依存はpyproject.toml等で固定し、ここは推移的・ビルド・任意依存を含む解決結果を固定する
+# 💡 更新手順はCONTRIBUTING.ja.mdの「依存関係の更新」を参照
+altgraph==0.17.5
+comtypes==1.5.1; sys_platform == "win32"
+packaging==26.4
+pefile==2024.8.26; sys_platform == "win32"
+psutil==7.2.2; sys_platform == "win32"
+pycaw==20260927; sys_platform == "win32"
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pywin32-ctypes==0.2.3; sys_platform == "win32"
+setuptools==84.2.1

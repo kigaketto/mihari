@@ -1,6 +1,6 @@
 # 📌 プロジェクト定義
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -14,8 +14,8 @@ dependencies = []
 
 # 💡 アプリ別音量は任意依存（無ければ全体音量の代替案内になる）
 [project.optional-dependencies]
-audio = ["pycaw; sys_platform == 'win32'"]
-build = ["pyinstaller>=6,<7"]
+audio = ["pycaw==20260927; sys_platform == 'win32'"]
+build = ["pyinstaller==6.22.3"]
 
 [project.gui-scripts]
 kigaketto-mihari = "kigaketto_mihari.gui:main"

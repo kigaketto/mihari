@@ -37,6 +37,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: 秘密・ブランド混入スキャン
         run: python .github/scripts/scan.py
+      - name: ロック一致確認
+        run: python scripts/check_dependencies.py
       - name: 構文確認（GUI含む全ファイル）
         run: python -m compileall -q kigaketto_mihari tests build_exe.py run_mihari.py
       - name: ロジックテスト
@@ -63,7 +65,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: PyInstaller導入
-        run: python -m pip install "pyinstaller>=6,<7"
+        run: python -m pip install -r requirements.lock.txt
       - name: exe化
         run: python build_exe.py
       - name: 成果物の存在確認
@@ -79,3 +81,27 @@ jobs:
           path: dist/kigaketto-mihari.exe
           if-no-files-found: error
           retention-days: 7
+
+  # 🔐 依存監査（ロックを実際に読む。空回りは一致検査の件数で止める）
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 秘密・ブランド混入スキャン
+        run: python .github/scripts/scan.py
+      - name: ロック一致確認
+        run: python scripts/check_dependencies.py
+      - name: ロックから依存導入
+        run: python -m pip install -r requirements.lock.txt
+      - name: 導入済み一致確認
+        run: python scripts/check_dependencies.py --installed
+      - name: pip-audit導入
+        run: python -m pip install "pip-audit==2.10.1"
+      - name: 依存監査
+        run: pip-audit -r requirements.lock.txt --no-deps --disable-pip
