@@ -1,71 +1,113 @@
-# きがけっと みはり（Kigaketto Mihari）
+# Kigaketto Mihari
 
-**きがけっと KIGAKETTO — 気が利く道具を、ポケットに。**
+[English](README.md) | [日本語](README.ja.md)
 
-Windowsの「地味に困る瞬間」を見張る小道具集です。Python 3.12 標準ライブラリのみで動作し、外部依存はありません（アプリ別音量だけ、あれば pycaw を使います）。
+**KIGAKETTO — Thoughtful tools, in your pocket.**
 
-バージョン: 0.1.0
+A set of small tools that watch over the "quietly annoying moments" on
+Windows. It runs on the Python 3.12 standard library only, with no
+external dependencies (per-app volume uses pycaw if it is available).
 
-## 機能
+Version: 0.1.0
 
-1. **画面共有セーフモード** — デスクトップアイコンを非表示にし、開始前の状態を状態ファイルへ保存して解除時に確実に復元します。通知停止は自動変更せず、手順を案内します。
-2. **コピペ事故番人** — クリップボードを監視し、トークン・パスワード・メールアドレス・IPアドレスらしき文字列を検出したら警告します。値はマスク表示し、ログにも残しません。
-3. **PC犯人探し** — ポートを使用しているプロセス（netstat / tasklist）、スリープ妨害（powercfg /requests）、ファイルロック確認、USB取り外し妨害の案内。
-4. **ウィンドウ最前面ピン** — ウィンドウ列挙、最前面化／解除、透明度変更。
-5. **アプリ別音量** — pycaw があればアプリ別に調整。無ければ全体音量の上げ下げ／ミュート代替と、音量ミキサーへの案内を表示します。
-6. **自動起動棚卸し** — Runキーとスタートアップフォルダの一覧。無効化はバックアップ付きで、復元できます。
-7. **既定アプリプロファイル** — プロファイルごとにファイル／URLを指定アプリで開きます。Windowsの既定アプリ自体はプログラムから強制変更できないため、設定画面への導線も用意しています。
-8. **CapsLock／IME状態の大表示オーバーレイ**
-9. **プレゼン用カーソル強調オーバーレイ** — 円とクリック波紋、クリック透過。
-10. **キー入力表示オーバーレイ** — パスワード欄らしい入力欄を検出したら自動で隠します。マスク切替あり。
+## Features
 
-## 使い方
+1. **Screen-share safe mode** — Hides desktop icons, saves the state
+   from before it started to a state file, and reliably restores it
+   when turned off. It does not change notification settings
+   automatically; it guides you through the steps instead.
+2. **Copy-paste accident guard** — Watches the clipboard and warns
+   when it detects strings that look like tokens, passwords, email
+   addresses, or IP addresses. Values are shown masked and are never
+   written to logs.
+3. **PC culprit finder** — Finds the process using a port
+   (netstat / tasklist), sleep blockers (powercfg /requests), file
+   lock checks, and guidance for USB removal blockers.
+4. **Always-on-top window pin** — Enumerates windows and toggles
+   always-on-top and transparency.
+5. **Per-app volume** — Adjusts volume per app when pycaw is
+   available. Without it, it falls back to overall volume up/down and
+   mute, plus guidance to the volume mixer.
+6. **Autostart inventory** — Lists Run keys and the Startup folder.
+   Disabling entries is backed up and can be restored.
+7. **Default-app profiles** — Opens files/URLs with a chosen app per
+   profile. Windows default apps cannot be force-changed
+   programmatically, so it also provides a shortcut to the settings
+   screen.
+8. **Caps Lock / IME status overlay** — Shows the state in large type.
+9. **Presentation cursor highlight overlay** — A circle and click
+   ripples, click-through.
+10. **Keystroke display overlay** — Automatically hides when it
+    detects an input field that looks like a password field. Masking
+    can be toggled.
+
+## Usage
 
 ```powershell
 py -3.12 -m kigaketto_mihari
 ```
 
-タブごとに機能が分かれています。Windows専用機能は、Windows以外で実行すると日本語案内を表示して安全に止まります。
+Features are split into tabs. Windows-only features show guidance in
+Japanese and stop safely when run on other platforms.
 
-exe化する場合は PyInstaller を入れた環境で次を実行してください（同梱スクリプト）。
+To build an exe, run the bundled script in an environment with
+PyInstaller installed:
 
 ```powershell
 py -3.12 -m pip install pyinstaller
 py -3.12 build_exe.py
 ```
 
-## 制限
+## Limitations
 
-- Windows実機での動作は未確認です。レジストリ操作、ウィンドウ操作、キーボードフック、IME状態取得は実機で確認してください。
-- 既定アプリの強制変更はOS仕様上できません（プロファイル方式＋設定画面への導線で代替）。
-- アプリ別音量は標準ライブラリのみでは実現できないため、pycaw が無い環境では全体音量の代替操作になります。
-- パスワード欄の検出はベストエフォートです（Editクラス＋ES_PASSWORDスタイル判定）。ブラウザ等では検出できない場合があるため、キー入力表示を使う場面ではマスク切替も併用してください。
-- IME状態取得は環境により「不明」になる場合があります。
-- 自動起動の無効化は、HKLM配下など管理者権限が必要な項目では失敗することがあります。
+- Operation on a real Windows machine is not yet verified. Please
+  check registry operations, window operations, keyboard hooks, and
+  IME state retrieval on actual hardware.
+- Default apps cannot be force-changed due to OS specifications
+  (replaced by the profile approach plus a shortcut to the settings
+  screen).
+- Per-app volume cannot be done with the standard library alone, so
+  without pycaw it falls back to overall volume control.
+- Password-field detection is best-effort (Edit class + ES_PASSWORD
+  style check). It may not detect fields in browsers and similar, so
+  use the mask toggle as well when using the keystroke display.
+- IME state retrieval may report "unknown" depending on the
+  environment.
+- Disabling autostart entries may fail for items that need
+  administrator rights, such as those under HKLM.
 
-## 安全設計
+## Safety design
 
-- コピペ事故番人は検出結果に元の値を保持せず、マスク済み表示だけを扱います。変化検知はハッシュ比較のみで、値を保存しません。
-- セーフモードは変更前に状態ファイルへ元の値を保存し、解除時にその値へ戻します（値が無かった場合は削除して元通りにします）。
-- 自動起動の無効化は、先にバックアップJSONへ保存してから削除／移動します。システム系項目は無効化対象から外しています。
-- 通知停止のような「戻し忘れ」が起きやすい設定は自動変更せず、手順案内に留めています。
-- 外部通信は行いません。
+- The copy-paste accident guard never keeps the original values of
+  detections; it only handles masked display. Change detection uses
+  hash comparison only and stores no values.
+- Safe mode saves the original values to a state file before changing
+  anything and restores them when turned off (if there was no value,
+  it deletes it to return to the original state).
+- Disabling autostart entries first saves them to a backup JSON, then
+  deletes/moves them. System entries are excluded from disabling.
+- Settings that are easy to forget to revert, such as stopping
+  notifications, are not changed automatically; only guidance is
+  provided.
+- No external communication is performed.
 
-## 開発
+## Development
 
-ロジックテスト（OS非依存）:
+Logic tests (OS-independent):
 
 ```powershell
 py -3.12 -m unittest discover -s tests -v
 ```
 
-構成:
+Layout:
 
-- `kigaketto_mihari/logic/` — テスト可能な純粋ロジック（パーサ、検出、状態管理など）
-- `kigaketto_mihari/windows_ops.py` — ctypes / winreg によるWindows専用処理
-- `kigaketto_mihari/gui.py` — tkinter GUIランチャーとオーバーレイ
+- `kigaketto_mihari/logic/` — Testable pure logic (parsers, detection,
+  state management, etc.)
+- `kigaketto_mihari/windows_ops.py` — Windows-only processing via
+  ctypes / winreg
+- `kigaketto_mihari/gui.py` — tkinter GUI launcher and overlays
 - `tests/` — unittest
 
-## ライセンス
+## License
 
-MIT License（LICENSE参照）
+MIT License (see LICENSE)
