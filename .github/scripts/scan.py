@@ -33,6 +33,12 @@ def is_sensitive_name(path):
 
 
 def main():
+    # 💡 Windowsの既定コードページでも日本語を表示できるようにする
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     findings = []
     for rel in tracked_files():
         if is_sensitive_name(rel):

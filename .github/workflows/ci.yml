@@ -15,6 +15,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# 💡 Windowsでも日本語出力をUTF-8で扱う
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   test:
     strategy:
