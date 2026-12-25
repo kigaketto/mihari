@@ -22,17 +22,42 @@ on:
 permissions:
   contents: read
 
+# 💡 同じタグのReleaseを並行実行しない（実行中はキャンセルしない）
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: windows-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      # 🔐 任意refのcheckoutを防ぐため、タグ形式を確認してからタグrefだけを取得する
+      - name: タグ形式の確認
+        shell: bash
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::タグ形式が不正です（vX.Y.Z形式のみ）"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          fetch-tags: true
+          persist-credentials: false
+      - name: チェックアウト先がタグと一致するか確認
+        shell: bash
+        run: |
+          tag_commit="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          head_commit="$(git rev-parse HEAD)"
+          if [ "$tag_commit" != "$head_commit" ]; then
+            echo "::error::チェックアウト先がタグ $TAG のコミットと一致しません"
+            exit 1
+          fi
 
       - uses: actions/setup-python@v5
         with:
@@ -48,16 +73,44 @@ jobs:
             exit 1
           fi
 
+      - name: 秘密・ブランド混入スキャン
+        run: python .github/scripts/scan.py
+      # 💡 版表記の追随とCHANGELOG節の存在を、ビルド前に確認する
+      - name: 版の追随確認
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, pathlib, re, sys, tomllib
+          base = os.environ["TAG"].lstrip("v").split("-")[0]
+          ver = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          init = pathlib.Path("kigaketto_mihari/__init__.py").read_text(encoding="utf-8")
+          m = re.search(r'^__version__ = "([^"]+)"', init, re.M)
+          if not m or m.group(1) != ver or ver != base:
+              sys.exit("pyproject.toml・__init__.py・タグの版が一致しません")
+          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          if not re.search(rf"^## v?{re.escape(base)}(?:\s|（|$)", changelog, re.M):
+              sys.exit(f"CHANGELOG.md に v{base} の節がありません")
+          print(f"版の追随確認: v{base}")
+          PY
+
       # 🧪 ロジックテスト
       - name: テスト
         shell: bash
-        run: python -m unittest discover -s tests -v
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee test-output.log
+          count="$(sed -n 's/^Ran \([0-9][0-9]*\) tests\{0,1\}.*/\1/p' test-output.log | tail -1)"
+          if [ -z "$count" ] || [ "$count" -eq 0 ]; then
+            echo "::error::テストが0件です（素通り防止）"
+            exit 1
+          fi
+          echo "テスト件数: $count"
 
       # 🏗️ PyInstallerで単体exeを作る
       - name: exeのビルド
         shell: bash
         run: |
-          python -m pip install pyinstaller
+          python -m pip install "pyinstaller>=6,<7"
           python build_exe.py
 
       # 📦 exeとZIP（exe＋README等）を成果物名の形式に揃える
@@ -83,7 +136,7 @@ jobs:
             署名: コード署名（Authenticode）なし。初回起動時にSmartScreenの警告が出る場合があります。
             検証: 添付のSHA256SUMSでファイルのハッシュを確認できます。
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           import os, re, sys
           tag = os.environ["TAG"]
           base = tag.lstrip("v").split("-")[0]
@@ -98,23 +151,36 @@ jobs:
           lines += ["", "## 変更内容", "", m.group(1).strip(), ""]
           open("release-notes.md", "w", encoding="utf-8").write("\n".join(lines))
           PY
+      # 📦 成果物が欠けていたらReleaseを作らず失敗させる
+      - name: 成果物の存在確認
+        shell: bash
+        run: |
+          base="${TAG#v}"; base="${base%%-*}"
+          for f in "release-assets/kigaketto-mihari-${base}-windows-x64.exe" "release-assets/kigaketto-mihari-${base}-windows-x64.zip"; do
+            if [ ! -s "$f" ]; then
+              echo "::error::成果物がありません: $f"
+              exit 1
+            fi
+          done
       # 🔐 成果物のSHA256SUMSを作る
       - name: SHA256SUMSの生成
         shell: bash
         run: |
-          python3 - <<'PY'
-          import hashlib, pathlib
+          python - <<'PY'
+          import hashlib, pathlib, sys
           assets = pathlib.Path("release-assets")
           lines = []
           for p in sorted(assets.iterdir()):
               if p.name == "SHA256SUMS":
                   continue
               lines.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}")
+          if not lines:
+              sys.exit("成果物がありません")
           (assets / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("\n".join(lines))
           PY
 
-      # 🚀 Releaseを作成する（タグにハイフンがあればプレリリース。既存Releaseへは添付差し替え）
+      # 🚀 Releaseを作成する（タグにハイフンがあればプレリリース。既存Releaseがある場合は上書きせず失敗）
       - name: Releaseの作成
         shell: bash
         env:
@@ -130,8 +196,8 @@ jobs:
             pre="false"
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/* --clobber
-            gh release edit "$TAG" --notes-file release-notes.md --prerelease="$pre"
+            echo "::error::Release $TAG は既に存在します。上書きはしないため、必要なら手作業で確認してください"
+            exit 1
           elif [ "$pre" = "true" ]; then
             gh release create "$TAG" release-assets/* --verify-tag --prerelease \
               --title "$TAG" --notes-file release-notes.md

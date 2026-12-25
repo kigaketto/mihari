@@ -1,4 +1,4 @@
-# 📌 CIワークフロー案（未実行）
+# 📌 CIワークフロー
 name: CI
 
 on:
@@ -6,33 +6,72 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 🔐 CIは読み取りのみ
+permissions:
+  contents: read
+
+# 💡 キャンセルはPRのときだけ（push分は最後まで確認する）
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
+        python-version: ["3.12", "3.14"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
+      - name: 秘密・ブランド混入スキャン
+        run: python .github/scripts/scan.py
+      - name: 構文確認（GUI含む全ファイル）
+        run: python -m compileall -q kigaketto_mihari tests build_exe.py run_mihari.py
       - name: ロジックテスト
-        run: python -m unittest discover -s tests -v
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee test-output.log
+          count="$(sed -n 's/^Ran \([0-9][0-9]*\) tests\{0,1\}.*/\1/p' test-output.log | tail -1)"
+          if [ -z "$count" ] || [ "$count" -eq 0 ]; then
+            echo "::error::テストが0件です（素通り防止）"
+            exit 1
+          fi
+          echo "テスト件数: $count"
 
   build-exe:
     if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: PyInstaller導入
-        run: python -m pip install pyinstaller
+        run: python -m pip install "pyinstaller>=6,<7"
       - name: exe化
         run: python build_exe.py
+      - name: 成果物の存在確認
+        shell: bash
+        run: |
+          if [ ! -s dist/kigaketto-mihari.exe ]; then
+            echo "::error::exeが生成されていません"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: kigaketto-mihari
           path: dist/kigaketto-mihari.exe
+          if-no-files-found: error
+          retention-days: 7

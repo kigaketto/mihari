@@ -12,6 +12,11 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = []
 
+# 💡 アプリ別音量は任意依存（無ければ全体音量の代替案内になる）
+[project.optional-dependencies]
+audio = ["pycaw; sys_platform == 'win32'"]
+build = ["pyinstaller>=6,<7"]
+
 [project.gui-scripts]
 kigaketto-mihari = "kigaketto_mihari.gui:main"
 

@@ -4,3 +4,14 @@ __pycache__/
 build/
 dist/
 *.spec
+
+# 🔐 秘密情報とRelease生成物は管理対象外
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+release-assets/
+release-notes.md
+test-output.log
