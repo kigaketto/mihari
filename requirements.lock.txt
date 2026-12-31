@@ -1,6 +1,6 @@
 # 📌 依存ロック（2026-12-25解決）
 # 💡 直接依存はpyproject.toml等で固定し、ここは推移的・ビルド・任意依存を含む解決結果を固定する
-# 💡 更新手順はCONTRIBUTING.ja.mdの「依存関係の更新」を参照
+# 💡 更新手順はCONTRIBUTING.mdの「依存関係の更新」を参照
 altgraph==0.17.5
 comtypes==1.5.1; sys_platform == "win32"
 packaging==26.4
